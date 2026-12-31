@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>PayLedger</title>
+<style>body{font-family:sans-serif;max-width:600px;margin:2rem auto}input,button{margin:.2rem;padding:.4rem}</style>
+<h1>PayLedger</h1>
+<div><input id="name" placeholder="name"><input id="open" type="number" placeholder="paise"><button onclick="openAcc()">Open account</button></div>
+<div><input id="from" placeholder="from"><input id="to" placeholder="to"><input id="amt" type="number" placeholder="paise"><button onclick="pay()">Send</button></div>
+<pre id="out"></pre>
+<script>
+const v=id=>document.getElementById(id).value;
+async function post(u,d){const r=await fetch(u,{method:'POST',body:new URLSearchParams(d)});if(!r.ok)alert((await r.json()).error);show()}
+const openAcc=()=>post('/api/accounts',{name:v('name'),amount:v('open')});
+let key=crypto.randomUUID(),last='';
+function pay(){const d={from:v('from'),to:v('to'),amount:v('amt')},now=JSON.stringify(d);if(now!==last){key=crypto.randomUUID();last=now}post('/api/transfers',{...d,key}).then(()=>last='')}
+async function show(){const a=await(await fetch('/api/accounts')).json(),t=await(await fetch('/api/transfers')).json();
+document.getElementById('out').textContent=a.map(x=>x.name+': '+x.balance).join('\n')+'\n\n'+t.map(x=>'#'+x.id+' '+x.from+' -> '+x.to+' '+x.amount+(x.flagged?'  [REVIEW]':'')).join('\n')}
+show();
+</script>
